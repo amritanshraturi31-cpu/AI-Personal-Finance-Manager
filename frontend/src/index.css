@@ -109,3 +109,38 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+.budget-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin: 20px 0 30px;
+}
+
+.budget-summary > div {
+  padding: 18px;
+  border: 1px solid #eceef5;
+  border-radius: 12px;
+  background: #f8f7ff;
+}
+
+.budget-summary span {
+  color: #8991a6;
+  font-size: 12px;
+}
+
+.budget-summary h2 {
+  margin-top: 9px;
+  font-size: 23px;
+}
+
+.budget-status {
+  margin-top: 8px;
+  color: #8991a6;
+  font-size: 11px;
+}
+
+@media (max-width: 450px) {
+  .budget-summary {
+    grid-template-columns: 1fr;
+  }
+}
