@@ -1,4 +1,4 @@
-
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import {
   ResponsiveContainer,
@@ -16,8 +16,12 @@ import {
   Area,
 } from 'recharts'
 
-import './App.css'
 
+import './App.css'
+import SummaryCard from './components/SummaryCard'
+import PageHeader from './components/PageHeader'
+import BudgetProgress from './components/BudgetProgress'
+import TransactionItem from './components/TransactionItem'
 const initialTransactions = [
   {
     id: 1,
@@ -84,10 +88,12 @@ function parseTransactionDate(value) {
     const parsed = new Date(
       `${parts[1]} ${parts[0]}, ${parts[2]}`
     )
+
     return Number.isNaN(parsed.getTime()) ? null : parsed
   }
 
   const parsed = new Date(value)
+
   return Number.isNaN(parsed.getTime()) ? null : parsed
 }
 
@@ -106,7 +112,27 @@ function App() {
     }
   })
 
-  const [activePage, setActivePage] = useState('Dashboard')
+  // React Router navigation
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const pageRoutes = {
+    Dashboard: '/dashboard',
+    Transactions: '/transactions',
+    Budgets: '/budgets',
+    'AI Insights': '/ai-insights',
+  }
+
+  const activePage =
+    Object.keys(pageRoutes).find(
+      (page) => pageRoutes[page] === location.pathname
+    ) || 'Dashboard'
+
+  function navigateToPage(page) {
+    navigate(pageRoutes[page])
+  }
+
+  // Other states
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState('')
@@ -119,8 +145,8 @@ function App() {
       JSON.stringify(transactions)
     )
   }, [transactions])
-
   // Financial calculations
+
   const income = transactions
     .filter((item) => item.type === 'income')
     .reduce((sum, item) => sum + Number(item.amount || 0), 0)
@@ -135,6 +161,7 @@ function App() {
     income > 0 ? Math.max(0, (balance / income) * 100) : 0
 
   // Monthly income and expenses
+
   const monthlyData = (() => {
     const today = new Date()
     const months = []
@@ -180,6 +207,7 @@ function App() {
   })()
 
   // Expense category breakdown
+
   const categoryData = (() => {
     const totals = {}
 
@@ -187,6 +215,7 @@ function App() {
       .filter((item) => item.type === 'expense')
       .forEach((item) => {
         const name = item.category || 'Other'
+
         totals[name] =
           (totals[name] || 0) + Number(item.amount || 0)
       })
@@ -198,6 +227,7 @@ function App() {
   })()
 
   // Dynamic budget calculations
+
   const budgetData = BUDGET_LIMITS.map((budget) => {
     const now = new Date()
 
@@ -231,7 +261,9 @@ function App() {
     amount: item.expenses,
   }))
 
-  // AI Insights calculations (demo analysis using transaction data)
+  // AI Insights calculations
+  // Demo analysis using transaction data
+
   const currentMonthCategoryData = (() => {
     const now = new Date()
     const totals = {}
@@ -249,7 +281,9 @@ function App() {
       })
       .forEach((item) => {
         const name = item.category || 'Other'
-        totals[name] = (totals[name] || 0) + Number(item.amount || 0)
+
+        totals[name] =
+          (totals[name] || 0) + Number(item.amount || 0)
       })
 
     return Object.entries(totals).map(([name, value]) => ({
@@ -272,14 +306,15 @@ function App() {
     0
   )
 
-  const budgetUsage = totalMonthlyBudget > 0
-    ? (currentMonthExpenses / totalMonthlyBudget) * 100
-    : 0
+  const budgetUsage =
+    totalMonthlyBudget > 0
+      ? (currentMonthExpenses / totalMonthlyBudget) * 100
+      : 0
 
   const financialHealthScore = Math.min(
     100,
     Math.round(
-      Math.min(savingsRate, 30) / 30 * 60 +
+      (Math.min(savingsRate, 30) / 30) * 60 +
       (budgetUsage <= 80 ? 40 : budgetUsage <= 100 ? 25 : 10)
     )
   )
@@ -289,8 +324,8 @@ function App() {
     Math.round(currentMonthExpenses * 0.1)
   )
 
-
   // Add transaction
+
   function addTransaction(event) {
     event.preventDefault()
 
@@ -331,6 +366,7 @@ function App() {
   }
 
   // Delete transaction
+
   function deleteTransaction(id) {
     const shouldDelete = window.confirm(
       'Are you sure you want to delete this transaction?'
@@ -343,6 +379,8 @@ function App() {
     }
   }
 
+  // Navigation
+
   const navigation = [
     { name: 'Dashboard', icon: '▦' },
     { name: 'Transactions', icon: '⇄' },
@@ -354,9 +392,11 @@ function App() {
     <div className="app-layout">
 
       {/* Sidebar */}
+
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-icon">₹</div>
+
           <div>
             <h2>FinWise</h2>
             <span>PERSONAL FINANCE</span>
@@ -372,8 +412,7 @@ function App() {
               className={`nav-item ${
                 activePage === item.name ? 'active' : ''
               }`}
-              onClick={() => setActivePage(item.name)}
-            >
+              onClick={() => navigateToPage(item.name)}            >
               <span className="nav-icon">{item.icon}</span>
               {item.name}
             </button>
@@ -385,13 +424,15 @@ function App() {
             <span>✦</span>
             <h3>Need financial help?</h3>
             <p>Explore smart money insights with AI.</p>
-            <button onClick={() => setActivePage('AI Insights')}>
+
+            <button onClick={() => navigateToPage('AI Insights')}>
               Explore AI →
             </button>
           </div>
 
           <div className="profile">
             <div className="avatar">A</div>
+
             <div>
               <strong>My Account</strong>
               <span>Personal User</span>
@@ -401,30 +442,18 @@ function App() {
       </aside>
 
       {/* Main content */}
+
       <main className="main-content">
 
         {/* Header */}
-        <header className="topbar">
-          <div>
-            <p className="breadcrumb">
-              Pages / {activePage}
-            </p>
-            <h1>{activePage}</h1>
-          </div>
 
-          <div className="topbar-right">
-            <span className="date-label">
-              📅{' '}
-              {new Date().toLocaleDateString('en-IN', {
-                month: 'long',
-                year: 'numeric',
-              })}
-            </span>
-            <div className="top-avatar">A</div>
-          </div>
-        </header>
+{/* Header */}
+<PageHeader activePage={activePage} />
+
+      
 
         {/* Dashboard */}
+
         {activePage === 'Dashboard' && (
           <>
             <section className="welcome-row">
@@ -444,49 +473,46 @@ function App() {
             </section>
 
             {/* Summary cards */}
-            <section className="summary-grid">
-              <div className="summary-card balance-card">
-                <div className="card-heading">
-                  <span>Total Balance</span>
-                  <span className="card-symbol">₹</span>
-                </div>
-                <h2>{money(balance)}</h2>
-                <p>Your available balance</p>
-                <small>✦ Your current financial position</small>
-              </div>
+<section className="summary-grid">
+  <SummaryCard
+    title="Total Balance"
+    value={money(balance)}
+    description="Your available balance"
+    note="✦ Your current financial position"
+    symbol="₹"
+    cardClass="balance-card"
+  />
 
-              <div className="summary-card">
-                <div className="card-heading">
-                  <span>Total Income</span>
-                  <span className="card-symbol green">↗</span>
-                </div>
-                <h2>{money(income)}</h2>
-                <p className="positive">↑ Money received</p>
-                <small>All recorded income</small>
-              </div>
+  <SummaryCard
+    title="Total Income"
+    value={money(income)}
+    description="↑ Money received"
+    note="All recorded income"
+    symbol="↗"
+    symbolClass="green"
+  />
 
-              <div className="summary-card">
-                <div className="card-heading">
-                  <span>Total Expenses</span>
-                  <span className="card-symbol red">↘</span>
-                </div>
-                <h2>{money(expenses)}</h2>
-                <p className="negative">↓ Money spent</p>
-                <small>All recorded expenses</small>
-              </div>
+  <SummaryCard
+    title="Total Expenses"
+    value={money(expenses)}
+    description="↓ Money spent"
+    note="All recorded expenses"
+    symbol="↘"
+    symbolClass="red"
+  />
 
-              <div className="summary-card">
-                <div className="card-heading">
-                  <span>Savings Rate</span>
-                  <span className="card-symbol green">%</span>
-                </div>
-                <h2>{savingsRate.toFixed(1)}%</h2>
-                <p>Your income retained</p>
-                <small>Based on recorded transactions</small>
-              </div>
-            </section>
+  <SummaryCard
+    title="Savings Rate"
+    value={`${savingsRate.toFixed(1)}%`}
+    description="Your income retained"
+    note="Based on recorded transactions"
+    symbol="%"
+    symbolClass="green"
+  />
+</section>
 
             {/* Charts */}
+
             <section className="content-grid">
               <div className="panel chart-panel">
                 <div className="panel-heading">
@@ -494,6 +520,7 @@ function App() {
                     <h3>Income vs Expenses</h3>
                     <p>Monthly financial comparison</p>
                   </div>
+
                   <span className="small-tag">Last 6 months</span>
                 </div>
 
@@ -501,27 +528,38 @@ function App() {
                   <ResponsiveContainer width="100%" height={280}>
                     <BarChart
                       data={monthlyData}
-                      margin={{ top: 15, right: 10, left: 0, bottom: 5 }}
+                      margin={{
+                        top: 15,
+                        right: 10,
+                        left: 0,
+                        bottom: 5,
+                      }}
                     >
                       <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
                         stroke="#edf0f6"
                       />
+
                       <XAxis dataKey="month" />
+
                       <YAxis
                         tickFormatter={(value) => `₹${value / 1000}k`}
                       />
+
                       <Tooltip
                         formatter={(value) => money(value)}
                       />
+
                       <Legend />
+
                       <Bar
                         dataKey="income"
                         name="Income"
                         fill="#22b989"
                         radius={[6, 6, 0, 0]}
                       />
+
                       <Bar
                         dataKey="expenses"
                         name="Expenses"
@@ -534,12 +572,14 @@ function App() {
               </div>
 
               {/* Expense breakdown */}
+
               <div className="panel chart-panel">
                 <div className="panel-heading">
                   <div>
                     <h3>Expense Breakdown</h3>
                     <p>Where your money goes</p>
                   </div>
+
                   <span className="small-tag">By category</span>
                 </div>
 
@@ -564,9 +604,11 @@ function App() {
                             />
                           ))}
                         </Pie>
+
                         <Tooltip
                           formatter={(value) => money(value)}
                         />
+
                         <Legend />
                       </PieChart>
                     </ResponsiveContainer>
@@ -580,12 +622,14 @@ function App() {
             </section>
 
             {/* Spending trends */}
+
             <section className="panel chart-panel trend-panel">
               <div className="panel-heading">
                 <div>
                   <h3>Spending Trends</h3>
                   <p>Track your expenses over the last six months</p>
                 </div>
+
                 <span className="small-tag">Monthly analysis</span>
               </div>
 
@@ -605,6 +649,7 @@ function App() {
                           stopColor="#6558e8"
                           stopOpacity={0.35}
                         />
+
                         <stop
                           offset="100%"
                           stopColor="#6558e8"
@@ -612,17 +657,22 @@ function App() {
                         />
                       </linearGradient>
                     </defs>
+
                     <CartesianGrid
                       strokeDasharray="3 3"
                       vertical={false}
                     />
+
                     <XAxis dataKey="month" />
+
                     <YAxis
                       tickFormatter={(value) => `₹${value / 1000}k`}
                     />
+
                     <Tooltip
                       formatter={(value) => money(value)}
                     />
+
                     <Area
                       type="monotone"
                       dataKey="amount"
@@ -637,15 +687,19 @@ function App() {
             </section>
 
             {/* AI insight preview */}
+
             <section className="panel insight-panel">
               <div className="insight-icon">✦</div>
+
               <h3>AI Financial Insights</h3>
+
               <p className="insight-intro">
                 Your smart financial assistant
               </p>
 
               <div className="insight-message">
                 <strong>💡 Spending tip</strong>
+
                 <p>
                   Track your food and shopping expenses regularly
                   to identify opportunities to save more.
@@ -663,59 +717,45 @@ function App() {
                 Sample insight — real AI integration comes later.
               </small>
             </section>
+{/* Recent transactions */}
 
-            {/* Recent transactions */}
-            <section className="panel transactions-panel">
-              <div className="panel-heading">
-                <div>
-                  <h3>Recent Transactions</h3>
-                  <p>Your latest income and expenses</p>
-                </div>
+<section className="panel transactions-panel">
+  <div className="panel-heading">
+    <div>
+      <h3>Recent Transactions</h3>
+      <p>Your latest income and expenses</p>
+    </div>
 
-                <button
-                  className="text-button"
-                  onClick={() => setActivePage('Transactions')}
-                >
-                  View all →
-                </button>
-              </div>
+    <button
+      className="text-button"
+      onClick={() => navigateToPage('Transactions')}
+    >
+      View all →
+    </button>
+  </div>
 
-              <div className="transaction-list">
-                {transactions.length === 0 ? (
-                  <p>No transactions yet. Add your first transaction.</p>
-                ) : (
-                  transactions.slice(0, 5).map((item) => (
-                    <div className="transaction-row" key={item.id}>
-                      <div className={`transaction-icon ${item.type}`}>
-                        {item.type === 'income' ? '↙' : '↗'}
-                      </div>
-
-                      <div className="transaction-info">
-                        <strong>{item.title}</strong>
-                        <span>
-                          {item.category} · {item.date}
-                        </span>
-                      </div>
-
-                      <strong
-                        className={
-                          item.type === 'income'
-                            ? 'positive'
-                            : 'negative'
-                        }
-                      >
-                        {item.type === 'income' ? '+' : '-'}
-                        {money(item.amount)}
-                      </strong>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
+  <div className="transaction-list">
+    {transactions.length === 0 ? (
+      <p>
+        No transactions yet. Add your first transaction.
+      </p>
+    ) : (
+      transactions.slice(0, 5).map((item) => (
+        <TransactionItem
+          key={item.id}
+          item={item}
+          money={money}
+        />
+      ))
+    )}
+  </div>
+</section>
           </>
         )}
 
-        {/* Transactions Page - single improved version */}
+      
+        {/* Transactions Page */}
+
         {activePage === 'Transactions' && (
           <div className="transactions-page">
             <section className="transaction-overview">
@@ -765,6 +805,7 @@ function App() {
                     {transactions.length} recorded transactions
                   </p>
                 </div>
+
                 <span className="small-tag">All activity</span>
               </div>
 
@@ -777,50 +818,13 @@ function App() {
               ) : (
                 <div className="transaction-list">
                   {transactions.map((item) => (
-                    <div className="transaction-row" key={item.id}>
-                      <div className={`transaction-icon ${item.type}`}>
-                        {item.type === 'income'
-                          ? '↙'
-                          : item.category === 'Food'
-                            ? '🛒'
-                            : item.category === 'Bills'
-                              ? '🧾'
-                              : item.category === 'Shopping'
-                                ? '🛍️'
-                                : item.category === 'Travel'
-                                  ? '✈️'
-                                  : item.category === 'Education'
-                                    ? '📚'
-                                    : '↗'}
-                      </div>
-
-                      <div className="transaction-info">
-                        <strong>{item.title}</strong>
-                        <span>
-                          {item.category} · {item.date}
-                        </span>
-                      </div>
-
-                      <strong
-                        className={
-                          item.type === 'income'
-                            ? 'positive'
-                            : 'negative'
-                        }
-                      >
-                        {item.type === 'income' ? '+' : '-'}
-                        {money(item.amount)}
-                      </strong>
-
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => deleteTransaction(item.id)}
-                        aria-label={`Delete ${item.title}`}
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    <TransactionItem
+                      key={item.id}
+                      item={item}
+                      money={money}
+                      onDelete={deleteTransaction}
+                      showDelete={true}
+                    />
                   ))}
                 </div>
               )}
@@ -829,21 +833,28 @@ function App() {
         )}
 
         {/* Budgets Page */}
+
+        
+        {/* Budgets Page */}
+
         {activePage === 'Budgets' && (
           <section className="panel page-panel">
             <div className="panel-heading">
               <div>
                 <h3>Monthly Budgets</h3>
+
                 <p>
                   Track your actual spending against your monthly limits.
                 </p>
               </div>
+
               <span className="small-tag">Current month</span>
             </div>
 
             <div className="budget-summary">
               <div>
                 <span>Total Budget</span>
+
                 <h2>
                   {money(
                     BUDGET_LIMITS.reduce(
@@ -856,6 +867,7 @@ function App() {
 
               <div>
                 <span>Total Spent</span>
+
                 <h2>
                   {money(
                     budgetData.reduce(
@@ -868,211 +880,208 @@ function App() {
             </div>
 
             {budgetData.map((item) => (
-              <div className="budget-item" key={item.name}>
-                <div className="budget-heading">
-                  <strong>{item.name}</strong>
-                  <span>
-                    {money(item.spent)} / {money(item.limit)}
-                  </span>
-                </div>
-
-                <div className="progress-track">
-                  <div
-                    style={{
-                      width: `${Math.min(item.percentage, 100)}%`,
-                      background:
-                        item.percentage > 100
-                          ? '#e46770'
-                          : item.percentage >= 80
-                            ? '#f59e0b'
-                            : '#6958e8',
-                    }}
-                  />
-                </div>
-
-                <p className="budget-status">
-                  {item.remaining >= 0
-                    ? `${money(item.remaining)} remaining`
-                    : `${money(Math.abs(item.remaining))} over budget`}
-                </p>
-              </div>
+              <BudgetProgress
+                key={item.name}
+                item={item}
+                money={money}
+              />
             ))}
           </section>
         )}
 
         {/* AI Insights Page */}
-       
-  
-{/* AI Insights Page */}
-{activePage === 'AI Insights' && (
-  <div className="ai-insights-page">
 
-    <section className="ai-hero">
-      <div>
-        <span className="ai-label">✦ FINWISE INTELLIGENCE</span>
-        <h2>Understand your money better.</h2>
-        <p>
-          Your financial overview, spending patterns and
-          opportunities to build better money habits.
-        </p>
-      </div>
-      <div className="ai-hero-icon">✦</div>
-    </section>
+        {activePage === 'AI Insights' && (
+          <div className="ai-insights-page">
 
-    <section className="ai-dashboard-grid">
+            <section className="ai-hero">
+              <div className="ai-hero-content">
+                <span className="ai-label">
+                  ✦ FINWISE INTELLIGENCE
+                </span>
 
-      <div className="panel ai-health-card">
-        <span className="ai-section-label">FINANCIAL HEALTH</span>
-        <h3>Your Health Score</h3>
+                <h2>Your money, understood better.</h2>
 
-        <div
-          className="health-ring"
-          style={{
-            background: `conic-gradient(#6b5ce7 ${financialHealthScore * 3.6}deg, #eceaf8 0deg)`
-          }}
-        >
-          <div className="health-ring-inner">
-            <strong>{financialHealthScore}</strong>
-            <span>out of 100</span>
+                <p>
+                  Explore your spending patterns and discover opportunities
+                  to improve your financial habits.
+                </p>
+              </div>
+
+              <div className="ai-hero-icon">✦</div>
+            </section>
+
+            <section className="ai-score-grid">
+
+              <div className="ai-score-card">
+                <span>Financial Health Score</span>
+
+                <h2>
+                  {financialHealthScore}
+                  <small>/100</small>
+                </h2>
+
+                <p>
+                  {financialHealthScore >= 75
+                    ? 'Looking healthy!'
+                    : financialHealthScore >= 45
+                      ? 'Room for improvement'
+                      : 'Focus on saving more'}
+                </p>
+              </div>
+
+              <div className="ai-score-card">
+                <span>Current Month Spending</span>
+
+                <h2>{money(currentMonthExpenses)}</h2>
+
+                <p>Recorded expenses this month</p>
+              </div>
+
+              <div className="ai-score-card">
+                <span>Potential Savings</span>
+
+                <h2>{money(suggestedSaving)}</h2>
+
+                <p>Illustrative 10% saving target</p>
+              </div>
+
+            </section>
+
+            <section className="ai-analysis-grid">
+
+              <div className="panel ai-analysis-card">
+                <div className="ai-card-heading">
+                  <span className="ai-mini-icon">📊</span>
+
+                  <div>
+                    <h3>Spending Analysis</h3>
+                    <p>Your highest expense category this month</p>
+                  </div>
+                </div>
+
+                {topExpenseCategory ? (
+                  <>
+                    <h2>{topExpenseCategory.name}</h2>
+
+                    <div className="ai-highlight-amount">
+                      {money(topExpenseCategory.value)}
+                    </div>
+
+                    <p>
+                      This is your highest recorded expense category
+                      for the current month.
+                    </p>
+                  </>
+                ) : (
+                  <p>
+                    Add expenses this month to see your spending analysis.
+                  </p>
+                )}
+              </div>
+
+              <div className="panel ai-analysis-card">
+                <div className="ai-card-heading">
+                  <span className="ai-mini-icon">🎯</span>
+
+                  <div>
+                    <h3>Budget Overview</h3>
+                    <p>Monthly budget utilisation</p>
+                  </div>
+                </div>
+
+                <h2>{budgetUsage.toFixed(1)}%</h2>
+
+                <div className="progress-track ai-progress">
+                  <div
+                    style={{
+                      width: `${Math.min(budgetUsage, 100)}%`,
+                      background:
+                        budgetUsage > 100 ? '#e46770' : '#6958e8',
+                    }}
+                  />
+                </div>
+
+                <p>
+                  {budgetUsage <= 80
+                    ? 'Your recorded spending is within 80% of your budget.'
+                    : budgetUsage <= 100
+                      ? 'You are approaching your monthly budget limit.'
+                      : 'Your recorded spending has exceeded your monthly budget.'}
+                </p>
+              </div>
+
+            </section>
+
+            <section className="panel ai-recommendations">
+              <div className="panel-heading">
+                <div>
+                  <h3>Smart Recommendations</h3>
+
+                  <p>
+                    Suggestions based on your recorded financial activity
+                  </p>
+                </div>
+
+                <span className="small-tag">
+                  ✦ AI-style analysis
+                </span>
+              </div>
+
+              <div className="recommendation-item">
+                <span>💰</span>
+
+                <div>
+                  <strong>Build your savings</strong>
+
+                  <p>
+                    Consider setting aside a portion of your income
+                    before making discretionary purchases.
+                  </p>
+                </div>
+              </div>
+
+              <div className="recommendation-item">
+                <span>📉</span>
+
+                <div>
+                  <strong>Monitor your spending</strong>
+
+                  <p>
+                    Review your expense categories regularly and
+                    compare them with your monthly budget.
+                  </p>
+                </div>
+              </div>
+
+              <div className="recommendation-item">
+                <span>🎯</span>
+
+                <div>
+                  <strong>Set a savings target</strong>
+
+                  <p>
+                    Try working towards saving at least 10% of your
+                    monthly income.
+                  </p>
+                </div>
+              </div>
+
+            </section>
+
+            <p className="ai-disclaimer">
+              These are illustrative insights calculated from your recorded
+              transactions. Live AI-generated recommendations will be
+              integrated in a later development stage.
+            </p>
+
           </div>
-        </div>
-
-        <p className="health-message">
-          {financialHealthScore >= 75
-            ? 'Looking healthy! Keep managing your money wisely.'
-            : financialHealthScore >= 45
-              ? 'Good progress. There is room to improve.'
-              : 'Focus on managing expenses and increasing savings.'}
-        </p>
-      </div>
-
-      <div className="ai-metrics-column">
-
-        <div className="ai-metric-card">
-          <span className="ai-metric-icon purple">₹</span>
-          <div>
-            <p>Current Month Spending</p>
-            <h2>{money(currentMonthExpenses)}</h2>
-            <small>Recorded expenses this month</small>
-          </div>
-        </div>
-
-        <div className="ai-metric-card">
-          <span className="ai-metric-icon green">↗</span>
-          <div>
-            <p>Potential Savings</p>
-            <h2>{money(suggestedSaving)}</h2>
-            <small>Illustrative 10% saving target</small>
-          </div>
-        </div>
-
-        <div className="ai-metric-card">
-          <span className="ai-metric-icon orange">◷</span>
-          <div>
-            <p>Budget Utilisation</p>
-            <h2>{budgetUsage.toFixed(1)}%</h2>
-            <small>Of your total monthly budget</small>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <section className="panel ai-chart-panel">
-      <div className="panel-heading">
-        <div>
-          <h3>Spending by Category</h3>
-          <p>Understand where your money is going this month.</p>
-        </div>
-        <span className="small-tag">Monthly analysis</span>
-      </div>
-
-      {currentMonthCategoryData.length > 0 ? (
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart
-            data={currentMonthCategoryData}
-            layout="vertical"
-            margin={{ top: 10, right: 25, left: 15, bottom: 10 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              horizontal={false}
-            />
-            <XAxis type="number" tickFormatter={(value) => `₹${value}`} />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={85}
-            />
-            <Tooltip formatter={(value) => money(value)} />
-            <Bar
-              dataKey="value"
-              name="Spending"
-              fill="#6558e8"
-              radius={[0, 7, 7, 0]}
-              barSize={25}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      ) : (
-        <p className="empty-chart">
-          Add expenses this month to see your spending chart.
-        </p>
-      )}
-    </section>
-
-    <section className="panel ai-recommendations">
-      <div className="panel-heading">
-        <div>
-          <h3>Smart Recommendations</h3>
-          <p>Simple steps to improve your financial habits.</p>
-        </div>
-        <span className="small-tag">✦ Insights</span>
-      </div>
-
-      <div className="recommendation-grid">
-
-        <div className="recommendation-card">
-          <span className="recommendation-icon purple">₹</span>
-          <h4>Build your savings</h4>
-          <p>
-            Set aside a portion of your income before
-            making discretionary purchases.
-          </p>
-        </div>
-
-        <div className="recommendation-card">
-          <span className="recommendation-icon orange">↗</span>
-          <h4>Monitor spending</h4>
-          <p>
-            Review your expense categories and compare
-            them with your monthly budget.
-          </p>
-        </div>
-
-        <div className="recommendation-card">
-          <span className="recommendation-icon green">◎</span>
-          <h4>Set a savings target</h4>
-          <p>
-            Work towards saving at least 10% of your
-            monthly income.
-          </p>
-        </div>
-
-      </div>
-    </section>
-
-    <p className="ai-disclaimer">
-      Demonstration insights calculated from your recorded transactions.
-      Live AI integration will be added in a later development stage.
-    </p>
-
-  </div>
-)}
+        )}
 
       </main>
 
       {/* Add Transaction Modal */}
+
       {showForm && (
         <div className="modal-backdrop">
           <form
@@ -1091,6 +1100,7 @@ function App() {
             </div>
 
             <label>Transaction name</label>
+
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -1099,6 +1109,7 @@ function App() {
             />
 
             <label>Amount (₹)</label>
+
             <input
               type="number"
               min="1"
@@ -1110,6 +1121,7 @@ function App() {
             />
 
             <label>Transaction type</label>
+
             <select
               value={type}
               onChange={(event) => setType(event.target.value)}
@@ -1121,6 +1133,7 @@ function App() {
             {type === 'expense' && (
               <>
                 <label>Category</label>
+
                 <select
                   value={category}
                   onChange={(event) => setCategory(event.target.value)}
@@ -1144,6 +1157,7 @@ function App() {
           </form>
         </div>
       )}
+
     </div>
   )
 }
